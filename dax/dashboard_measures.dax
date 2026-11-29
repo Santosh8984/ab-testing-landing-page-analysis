@@ -1,0 +1,45 @@
+
+Total Users = DISTINCTCOUNT(ab_testing[user_id])
+
+Total Conversions =
+CALCULATE(
+    DISTINCTCOUNT(ab_testing[user_id]),
+    ab_testing[converted] = 1
+)
+
+Conversion Rate = DIVIDE([Total Conversions], [Total Users])
+
+Control CR =
+CALCULATE(
+    [Conversion Rate],
+    REMOVEFILTERS(ab_testing[group]),
+    ab_testing[group] = "control"
+)
+
+Treatment CR =
+CALCULATE(
+    [Conversion Rate],
+    REMOVEFILTERS(ab_testing[group]),
+    ab_testing[group] = "treatment"
+)
+
+Absolute Lift (pp) = ([Treatment CR] - [Control CR]) * 100
+
+// Format this measure as Percentage (e.g. -1.24%), not decimal -0.01.
+Relative Uplift % =
+DIVIDE([Treatment CR] - [Control CR], [Control CR])
+
+Duplicate ID Occurrences =
+COUNT(ab_testing[user_id]) - DISTINCTCOUNT(ab_testing[user_id])
+
+Page Mismatch Rows =
+COUNTROWS(
+    FILTER(
+        ab_testing,
+        (ab_testing[group] = "control" && ab_testing[landing_page] = "new_page")
+        || (ab_testing[group] = "treatment" && ab_testing[landing_page] = "old_page")
+    )
+)
+
+// Calculated column (not a measure); timestamp must be Date/Time:
+Experiment Date = DATE(YEAR(ab_testing[timestamp]), MONTH(ab_testing[timestamp]), DAY(ab_testing[timestamp]))
